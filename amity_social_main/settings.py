@@ -274,7 +274,7 @@ WHITENOISE_MANIFEST_STRICT = False
 # DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='collages.socialmedia@gmail.com')
 
 # Email setup using SendGrid Web API
-EMAIL_BACKEND = "sendgrid_backend.SendgridBackend"
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 # Decouple won't crash if you provide a default fallback or if the var exists
 SENDGRID_API_KEY = config("SENDGRID_API_KEY", default="")
