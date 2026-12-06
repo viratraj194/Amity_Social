@@ -72,51 +72,63 @@ def send_notification_email(mail_subjects, mail_template, context):
     return True
 
 def _send_via_sendgrid(to_email, subject, html_content, from_email):
-    """Send email via Resend SMTP"""
-    from django.core.mail import EmailMessage, get_connection
+    """Send email via Resend HTTPS API (avoids Railway SMTP port blocks)"""
+    import json
+    import urllib.error
+    import urllib.request
 
     api_key = (
-        os.environ.get("EMAIL_HOST_PASSWORD")
-        or os.environ.get("RESEND_API_KEY")
-        or getattr(settings, "EMAIL_HOST_PASSWORD", None)
+        os.environ.get("RESEND_API_KEY")
+        or os.environ.get("EMAIL_HOST_PASSWORD")
         or getattr(settings, "RESEND_API_KEY", None)
+        or getattr(settings, "EMAIL_HOST_PASSWORD", None)
     )
 
     if not api_key:
-        print("ERROR: Resend API key not set in EMAIL_HOST_PASSWORD or RESEND_API_KEY")
+        print("ERROR: Resend API key not set in RESEND_API_KEY or EMAIL_HOST_PASSWORD")
         return False
 
-    sender = from_email or os.environ.get("DEFAULT_FROM_EMAIL") or getattr(settings, "DEFAULT_FROM_EMAIL", None)
+    sender = (
+        from_email
+        or os.environ.get("DEFAULT_FROM_EMAIL")
+        or getattr(settings, "DEFAULT_FROM_EMAIL", None)
+    )
     if not sender:
         print("ERROR: from_email / DEFAULT_FROM_EMAIL not set")
         return False
 
     recipients = [to_email] if isinstance(to_email, str) else list(to_email)
 
+    payload = {
+        "from": sender,
+        "to": recipients,
+        "subject": subject,
+        "html": html_content,
+    }
+
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "RailwayApp/1.0",
+        },
+        method="POST",
+    )
+
     try:
-        with get_connection(
-            host=os.environ.get("EMAIL_HOST", "smtp.resend.com"),
-            port=int(os.environ.get("EMAIL_PORT", 587)),
-            username=os.environ.get("EMAIL_HOST_USER", "resend"),
-            password=api_key,
-            use_tls=True,
-            timeout=10,
-        ) as connection:
-            msg = EmailMessage(
-                subject=subject,
-                body=html_content,
-                from_email=sender,
-                to=recipients,
-                connection=connection,
-            )
-            msg.content_subtype = "html"
-            sent_count = msg.send(fail_silently=False)
-            print(f"Email sent! Count: {sent_count}")
-            return sent_count > 0
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+            print(f"Email sent via Resend API! Status: {resp.status}, Response: {body}")
+            return 200 <= resp.status < 300
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        print(f"ERROR sending email via Resend API ({e.code}): {err_body}")
+        return False
     except Exception as e:
         print(f"ERROR sending email: {e}")
         return False
-
 
 def _send_email_threaded(to_email, subject, html_content, from_email):
     """Run SendGrid email in background thread to avoid blocking the request"""
