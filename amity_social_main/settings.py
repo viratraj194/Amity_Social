@@ -277,13 +277,13 @@ WHITENOISE_MANIFEST_STRICT = False
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 # Decouple won't crash if you provide a default fallback or if the var exists
-SENDGRID_API_KEY = config("SENDGRID_API_KEY", default="")
+# SENDGRID_API_KEY = config("SENDGRID_API_KEY", default="")
 
 # Ensure this matches your verified SendGrid single sender identity
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="collages.socialmedia@gmail.com")
 
 # Optional config
-SENDGRID_SANDBOX_MODE_IN_DEBUG = False
+# SENDGRID_SANDBOX_MODE_IN_DEBUG = False
 
 ALLOWED_HOSTS = config(
     'ALLOWED_HOSTS', 
