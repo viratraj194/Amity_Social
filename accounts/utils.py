@@ -71,33 +71,48 @@ def send_notification_email(mail_subjects, mail_template, context):
         _send_email_threaded(email, mail_subjects, message, from_email)
     return True
 
-
 def _send_via_sendgrid(to_email, subject, html_content, from_email):
-    """Send email via SendGrid API directly with timeout"""
-    import socket
+    """Send email via Resend SMTP"""
+    from django.core.mail import EmailMessage, get_connection
 
-    api_key = os.environ.get("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", None)
-
-    if not api_key:
-        print("ERROR: RESEND_API_KEY not set")
-        return False
-
-    message = Mail(
-        from_email=from_email,
-        to_emails=to_email,
-        subject=subject,
-        html_content=html_content
+    api_key = (
+        os.environ.get("EMAIL_HOST_PASSWORD")
+        or os.environ.get("RESEND_API_KEY")
+        or getattr(settings, "EMAIL_HOST_PASSWORD", None)
+        or getattr(settings, "RESEND_API_KEY", None)
     )
 
-    try:
-        # Set a socket timeout to prevent hanging
-        socket.setdefaulttimeout(10)
+    if not api_key:
+        print("ERROR: Resend API key not set in EMAIL_HOST_PASSWORD or RESEND_API_KEY")
+        return False
 
-        sg = SendGridAPIClient(api_key)
-        sg.client._host = "https://api.sendgrid.com"
-        response = sg.send(message)
-        print(f"Email sent! Status code: {response.status_code}")
-        return response.status_code in [200, 202, 201]
+    sender = from_email or os.environ.get("DEFAULT_FROM_EMAIL") or getattr(settings, "DEFAULT_FROM_EMAIL", None)
+    if not sender:
+        print("ERROR: from_email / DEFAULT_FROM_EMAIL not set")
+        return False
+
+    recipients = [to_email] if isinstance(to_email, str) else list(to_email)
+
+    try:
+        with get_connection(
+            host=os.environ.get("EMAIL_HOST", "smtp.resend.com"),
+            port=int(os.environ.get("EMAIL_PORT", 587)),
+            username=os.environ.get("EMAIL_HOST_USER", "resend"),
+            password=api_key,
+            use_tls=True,
+            timeout=10,
+        ) as connection:
+            msg = EmailMessage(
+                subject=subject,
+                body=html_content,
+                from_email=sender,
+                to=recipients,
+                connection=connection,
+            )
+            msg.content_subtype = "html"
+            sent_count = msg.send(fail_silently=False)
+            print(f"Email sent! Count: {sent_count}")
+            return sent_count > 0
     except Exception as e:
         print(f"ERROR sending email: {e}")
         return False
