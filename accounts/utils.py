@@ -76,10 +76,10 @@ def _send_via_sendgrid(to_email, subject, html_content, from_email):
     """Send email via SendGrid API directly with timeout"""
     import socket
 
-    api_key = os.environ.get('SENDGRID_API_KEY') or settings.SENDGRID_API_KEY
+    api_key = os.environ.get("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", None)
 
     if not api_key:
-        print("ERROR: SENDGRID_API_KEY not set")
+        print("ERROR: RESEND_API_KEY not set")
         return False
 
     message = Mail(
