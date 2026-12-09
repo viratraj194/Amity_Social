@@ -180,3 +180,13 @@ cython_debug/
 # End of https://www.toptal.com/developers/gitignore/api/django
 
 staticfiles/
+
+# Local dumps, editor, scratch, and node artifacts
+.vscode/
+dump.sql
+dump.rdb
+/test.jpg
+/delete
+node_modules/
+package.json
+package-lock.json
