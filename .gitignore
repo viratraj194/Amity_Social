@@ -92,7 +92,10 @@ profile_default/
 ipython_config.py
 #claude code components
 ARCHITECTURE.md
+CURRENT_TASK.md
+GEMINI.md
 SECURITY_FIXES.md
+security_audit_report.md
 .claude
 .code-review-graph
 install.cmd
