@@ -105,34 +105,6 @@ class User(AbstractBaseUser):
     def has_module_perms(self, app_label):
         return True
 
-    
-    def save(self, *args, **kwargs):
-        if self.pk is not None:
-            # UPDATE
-            orig = User.objects.get(pk=self.pk)
-            if orig.is_approved != self.is_approved:
-                context = {
-                    'user': orig,
-                    'is_approved': self.is_approved,
-                    'to_email': orig.email
-                }
-                if self.is_approved:
-                    # send notification email for approval
-                    mail_subject = 'Congratulations, your account is approved for the post'
-                    mail_template = 'accounts/email/admin_approval_email.html'
-                    send_notification_email(mail_subject, mail_template, context)
-                else:
-                    # send notification email for disapproval
-                    mail_subject = 'Sorry, your account is not approved for the post'
-                    mail_template = 'accounts/email/admin_approval_email.html'
-                    send_notification_email(mail_subject, mail_template, context)
-        return super(User, self).save(*args, **kwargs)
-
-
-
-
-
-
 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, blank=True, null=True)

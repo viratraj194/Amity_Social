@@ -112,6 +112,7 @@ def activate(request,uidb64,token):
         user =None
     if user is not None and default_token_generator.check_token(user,token):
         user.is_active = True
+        user.is_approved = True
         user.save()
         messages.success(request,'Your account has been activated.')
         return redirect('account')

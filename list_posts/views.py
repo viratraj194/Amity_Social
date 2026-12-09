@@ -102,9 +102,6 @@ def list_posts(request):
 
 @login_required(login_url='login')
 def add_posts(request):
-    if not request.user.is_approved:
-        messages.error(request, 'Your account is not approved to post.')
-        return redirect('list_posts')
     if request.method == 'POST':
         post_form = addPostsForm(request.POST, request.FILES)
         if post_form.is_valid():
